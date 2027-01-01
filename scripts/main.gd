@@ -73,6 +73,8 @@ func _new_sim(demo: bool) -> void:
 	view.camera.make_current()
 	_clock = 0.0
 	if demo:
+		view.camera.fov = 47.0
+		view.camera.h_offset = -8.4 # the menu covers the left side
 		sim.game_over.connect(func() -> void: _new_sim.call_deferred(true))
 		return
 	sim.jumped.connect(func(_a: int, _b: int) -> void: play("jump"))
@@ -163,8 +165,11 @@ func _show(next: Screen) -> void:
 	if next == Screen.GAME:
 		_build_hud()
 		return
+	if next == Screen.MENU:
+		_build_menu()
+		return
 	var shade := ColorRect.new()
-	shade.color = Color(0.02, 0.08, 0.09, 0.7 if next in [Screen.MENU, Screen.OVER] else 0.88)
+	shade.color = Color(0.02, 0.08, 0.09, 0.7 if next == Screen.OVER else 0.88)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_panel.add_child(shade)
 	var center := CenterContainer.new()
@@ -175,16 +180,6 @@ func _show(next: Screen) -> void:
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	center.add_child(box)
 	match next:
-		Screen.MENU:
-			box.add_child(_label("SKAKAC", 110, GOLD))
-			box.add_child(_label("Keep jumping. Every tile you touch sinks.", 28))
-			box.add_child(_gap(16))
-			box.add_child(_button("Play", _start))
-			box.add_child(_button("How to play", _show.bind(Screen.HELP)))
-			box.add_child(_button("High scores", _show.bind(Screen.SCORES)))
-			box.add_child(_button("Options", _show.bind(Screen.OPTIONS)))
-			if not OS.has_feature("web"):
-				box.add_child(_button("Quit", _quit))
 		Screen.OVER:
 			box.add_child(_label("GAME OVER", 80, GOLD))
 			box.add_child(_label("%d points, level %d" % [sim.score, sim.level], 40))
@@ -232,6 +227,91 @@ func _show(next: Screen) -> void:
 			box.add_child(grid)
 			box.add_child(_gap(8))
 			box.add_child(_button("Back", _go_menu))
+
+
+func _build_menu() -> void:
+	var fade := Gradient.new()
+	fade.set_color(0, Color(0.02, 0.08, 0.09, 0.95))
+	fade.set_color(1, Color(0.02, 0.08, 0.09, 0.0))
+	fade.set_offset(0, 0.3)
+	fade.set_offset(1, 0.62)
+	var texture := GradientTexture2D.new()
+	texture.gradient = fade
+	var shade := TextureRect.new()
+	shade.texture = texture
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.add_child(shade)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	box.offset_left = 64
+	box.offset_right = 490
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.add_child(box)
+	box.add_child(_title())
+	box.add_child(_left(_label("Keep jumping. Every tile you touch sinks.", 22, Color("b9d6da"))))
+	box.add_child(_gap(20))
+	var start := _button("Play", _start)
+	start.custom_minimum_size = Vector2(340, 76)
+	start.add_theme_font_size_override("font_size", 36)
+	start.add_theme_stylebox_override("normal", _flat(GOLD, 16))
+	start.add_theme_stylebox_override("hover", _flat(Color("ffe07a"), 16))
+	start.add_theme_stylebox_override("pressed", _flat(Color("d9a917"), 16))
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color"]:
+		start.add_theme_color_override(state, Color("2b2000"))
+	var buttons: Array[Button] = [
+		start, _button("How to play", _show.bind(Screen.HELP)),
+		_button("High scores", _show.bind(Screen.SCORES)), _button("Options", _show.bind(Screen.OPTIONS)),
+	]
+	if not OS.has_feature("web"):
+		buttons.append(_button("Quit", _quit))
+	for button in buttons:
+		button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		if button != start:
+			button.custom_minimum_size = Vector2(340, 52)
+			button.add_theme_font_size_override("font_size", 24)
+			button.add_theme_stylebox_override("normal", _flat(Color(0.09, 0.33, 0.37, 0.75), 12))
+		box.add_child(button)
+	if not scores.top.is_empty():
+		box.add_child(_gap(4))
+		box.add_child(_left(_label("Your best: %d" % scores.top[0], 24, GOLD)))
+
+
+## The name written on the game's own tiles, which dip one after another.
+func _title() -> Control:
+	var title := Control.new()
+	title.custom_minimum_size = Vector2(414, 92)
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var faces := [Color("35c759"), Color("3ccbe8"), Color("f0524a"), Color("d957d6"), Color("ffcf33"), Color("ff9a3c")]
+	for i in 6:
+		var style := _flat(faces[i], 14)
+		style.border_color = BoardView.SIDES[i]
+		style.border_width_bottom = 9
+		var tile := Panel.new()
+		tile.add_theme_stylebox_override("panel", style)
+		tile.position = Vector2(i * 70, 0)
+		tile.size = Vector2(64, 74)
+		tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var letter := _label("SKAKAC"[i], 48, Color("0b2226"))
+		letter.add_theme_constant_override("outline_size", 0)
+		letter.size = Vector2(64, 65)
+		letter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		tile.add_child(letter)
+		title.add_child(tile)
+		var tween := tile.create_tween().set_loops()
+		tween.tween_interval(0.6 + i * 0.28)
+		tween.tween_property(tile, "position:y", 14.0, 0.3).set_trans(Tween.TRANS_SINE)
+		tween.tween_property(tile, "position:y", 0.0, 0.7).set_trans(Tween.TRANS_SINE)
+		tween.tween_interval(2.4 - i * 0.28)
+	return title
+
+
+func _left(label: Label) -> Label:
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	return label
 
 
 func _build_hud() -> void:

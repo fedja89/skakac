@@ -44,6 +44,17 @@ func _run() -> void:
 	main.scores = Scores.new("user://shots.cfg")
 	await wait(1.5)
 	await shot("menu")
+	if OS.get_cmdline_user_args().has("menu"):
+		main.scores.add(1234)
+		main._show(main.Screen.MENU)
+		await wait(1.2)
+		await shot("menu_best")
+		root.size = Vector2i(1024, 768)
+		await wait(1.0)
+		await shot("menu_4x3")
+		DirAccess.remove_absolute("user://shots.cfg")
+		await press("Quit")
+		return
 	await press("How to play")
 	await wait(0.3)
 	await shot("help")
