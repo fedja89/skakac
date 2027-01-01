@@ -40,6 +40,48 @@ func press(text: String) -> void:
 	printerr("FAIL: no button ", text)
 
 
+func expect(ok: bool, what: String) -> void:
+	print("ok   " if ok else "FAIL ", what)
+
+
+func key_escape() -> void:
+	var e := InputEventKey.new()
+	e.keycode = KEY_ESCAPE
+	e.physical_keycode = KEY_ESCAPE
+	e.pressed = true
+	Input.parse_input_event(e)
+	await process_frame
+	await process_frame
+
+
+func _leave_test() -> void:
+	await press("Play")
+	await wait(0.4)
+	main.sim.score = 77
+	main.sim.jump(main.sim.legal_targets()[0])
+	await wait(0.3)
+	var points: int = main.sim.score
+	await press("Menu")
+	var before: Vector3 = main.sim.pos
+	await wait(1.0)
+	await shot("leave")
+	expect(main._confirm != null and main.sim.pos == before, "message opens and the game waits")
+	await click(Vector2(640, 200))
+	expect(main.sim.pos == before, "clicks do not reach the board")
+	await press("Cancel")
+	await wait(0.3)
+	expect(main.screen == main.Screen.GAME and main.sim.pos != before and main.scores.top.is_empty(), "Cancel continues, nothing saved")
+	await key_escape()
+	expect(main._confirm != null, "Esc opens the message")
+	await key_escape()
+	expect(main._confirm == null and main.screen == main.Screen.GAME, "Esc again cancels")
+	await press("Menu")
+	await press("OK")
+	expect(main.screen == main.Screen.MENU and main.scores.top == [points], "OK saves the points and opens the menu")
+	DirAccess.remove_absolute("user://shots.cfg")
+	await press("Quit")
+
+
 func _run() -> void:
 	main.scores = Scores.new("user://shots.cfg")
 	await wait(1.5)
@@ -54,6 +96,9 @@ func _run() -> void:
 		await shot("menu_4x3")
 		DirAccess.remove_absolute("user://shots.cfg")
 		await press("Quit")
+		return
+	if OS.get_cmdline_user_args().has("leave"):
+		await _leave_test()
 		return
 	await press("How to play")
 	await wait(0.3)

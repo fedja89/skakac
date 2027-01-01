@@ -19,6 +19,7 @@ var sim: Sim
 var screen := Screen.MENU
 var _ui := CanvasLayer.new()
 var _panel: Control
+var _confirm: Control ## the "leaving" message; the game waits while it is open
 var _players := {}
 var _clock := 0.0
 var _bot_wait := 0.0
@@ -87,6 +88,8 @@ func _new_sim(demo: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	if _confirm:
+		return
 	_clock = minf(_clock + delta, 0.1)
 	while _clock >= Sim.DT:
 		_clock -= Sim.DT
@@ -109,7 +112,11 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		if screen != Screen.MENU:
+		if _confirm:
+			_stay()
+		elif screen == Screen.GAME:
+			_ask_to_leave()
+		elif screen != Screen.MENU:
 			_go_menu()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if screen == Screen.GAME:
@@ -146,6 +153,36 @@ func _start() -> void:
 	_show(Screen.GAME)
 
 
+func _ask_to_leave() -> void:
+	if _confirm:
+		return
+	_confirm = ColorRect.new()
+	# Nearly opaque, so that pausing does not give free time to study the board.
+	(_confirm as ColorRect).color = Color(0.02, 0.08, 0.09, 0.96)
+	_confirm.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_panel.add_child(_confirm)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_confirm.add_child(center)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 36)
+	center.add_child(box)
+	box.add_child(_label("Leaving game now will save your points as is.", 34))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 24)
+	box.add_child(row)
+	for button: Button in [_button("OK", _go_menu), _button("Cancel", _stay)]:
+		button.custom_minimum_size = Vector2(200, 60)
+		row.add_child(button)
+
+
+func _stay() -> void:
+	_confirm.queue_free()
+	_confirm = null
+	_clock = 0.0
+
+
 func _go_menu() -> void:
 	if screen in [Screen.GAME, Screen.OVER]:
 		if screen == Screen.GAME:
@@ -156,6 +193,7 @@ func _go_menu() -> void:
 
 func _show(next: Screen) -> void:
 	screen = next
+	_confirm = null
 	if _panel:
 		_panel.queue_free()
 	_panel = Control.new()
@@ -334,7 +372,7 @@ func _build_hud() -> void:
 	for label: Label in [_score_label, _level_label, _times_label, _goal_label]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		box.add_child(label)
-	var menu := _button("Menu", _go_menu)
+	var menu := _button("Menu", _ask_to_leave)
 	menu.custom_minimum_size = Vector2(130, 56)
 	menu.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	menu.offset_left = -162
