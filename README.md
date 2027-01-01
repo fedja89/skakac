@@ -25,7 +25,7 @@ remade in Godot with new code, art and sound, together with Claude.
 | Start of a level | could be a teleport | always a safe tile, with time to think |
 | Leaving a game | points were lost | points are saved, also when the window is closed |
 | Art and sound | partly from asset stores | all made for this game, with soft, calm sounds |
-| Menu | plain buttons | a demo game plays next to it, and there is a How to play page |
+| Menu | a spinning knight on a wooden chessboard | a demo game plays next to it, and there is a How to play page |
 
 ### The bot that would not fall
 
