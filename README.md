@@ -14,6 +14,27 @@ faculty project in Unity 4.5. The source code was lost, but the Android build su
 day of 2027 its rules, tile odds and physics values were read back from that build, and the game was
 remade in Godot with new code, art and sound, together with Claude.
 
+## What is better than in 2014
+
+| | 2014 | Now |
+|---|---|---|
+| Difficulty | the same on every level | tiles sink faster on every level |
+| Legal moves | never shown | glow on levels 1 to 3, then you are on your own |
+| Teleport | never reached the last row and column, and could freeze the game | reaches every tile, no freeze |
+| Speed | depended on the frame rate | the same on every computer |
+| Start of a level | could be a teleport | always a safe tile, with time to think |
+| Leaving a game | points were lost | points are saved, also when the window is closed |
+| Art and sound | partly from asset stores | all made for this game, with soft, calm sounds |
+| Menu | plain buttons | a demo game plays next to it, and there is a How to play page |
+
+### The bot that would not fall
+
+Before changing the difficulty, a simple bot played 1,000 games with the original 2014 rules (bugs fixed).
+After 10 minutes it was **still alive in 719 of them**, so the original never really got harder.
+
+With the new difficulty the same bot still survives 694 of 1,000. It picks a move within a third of a
+second and needs no hints. Can you beat it?
+
 ## How to play
 
 - Click or tap a tile that is a knight's move away.
