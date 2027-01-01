@@ -24,6 +24,11 @@ remade in Godot with new code, art and sound, together with Claude.
 - Fill the bar to reach the next level and get a new board.
 - Tiles sink faster on every level. Legal moves glow on levels 1 to 3; after that you are on your own.
 
+## Download
+
+Linux (x86_64): get `skakac-linux.tar.gz` from the [latest release](https://github.com/fedja89/skakac/releases/latest),
+unpack it and run `skakac.x86_64`. Nothing to install.
+
 ## Run it from source
 
 Open the folder in [Godot 4.8](https://godotengine.org) and press F5.
