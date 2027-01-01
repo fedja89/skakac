@@ -78,8 +78,15 @@ func _leave_test() -> void:
 	await press("Menu")
 	await press("OK")
 	expect(main.screen == main.Screen.MENU and main.scores.top == [points], "OK saves the points and opens the menu")
+	await press("Play")
+	await wait(0.3)
+	main.sim.score = 500
+	print("waiting for the window to be closed")
+	while not main._quitting:
+		await process_frame
+	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	expect(Scores.new("user://shots.cfg").top == [500, points], "closing the window saves the points once")
 	DirAccess.remove_absolute("user://shots.cfg")
-	await press("Quit")
 
 
 func _run() -> void:

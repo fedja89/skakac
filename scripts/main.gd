@@ -22,6 +22,7 @@ var _panel: Control
 var _confirm: Control ## the "leaving" message; the game waits while it is open
 var _players := {}
 var _clock := 0.0
+var _quitting := false
 var _bot_wait := 0.0
 var _last_rank := 0
 var _score_label: Label
@@ -49,8 +50,13 @@ func _notification(what: int) -> void:
 		_quit()
 
 
-## Sounds must end before the engine does, or Godot reports leaks.
+## Keeps the points of a running game. Sounds must end before the engine does, or Godot reports leaks.
 func _quit() -> void:
+	if _quitting:
+		return
+	_quitting = true
+	if screen == Screen.GAME:
+		scores.add(sim.score)
 	for player: AudioStreamPlayer in _players.values():
 		player.stop()
 	await get_tree().create_timer(0.15).timeout
@@ -88,7 +94,7 @@ func _new_sim(demo: bool) -> void:
 
 
 func _process(delta: float) -> void:
-	if _confirm:
+	if _confirm or _quitting:
 		return
 	_clock = minf(_clock + delta, 0.1)
 	while _clock >= Sim.DT:
